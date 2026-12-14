@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "cmbaddon",
+	"version": "${version}",
+	"name": "Custom Mob Highlight Addon",
+	"description": "Standalone re-add of devoniandoogan 1.0.0's CustomMobHighlight feature for Minecraft 26.2",
+	"authors": ["you"],
+	"license": "GPL-3.0",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			{
+				"value": "com.example.cmbaddon.CmbAddonInit",
+				"adapter": "kotlin"
+			}
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "26.2",
+		"java": ">=25",
+		"fabric-api": "*",
+		"fabric-language-kotlin": "*",
+		"devonian": ">=1.28.9"
+	}
+}

@@ -1,0 +1,75 @@
+plugins {
+    // 'fabric-loom' (bare id) is Loom's legacy plugin id — it always sets up the
+    // Yarn/Mojmap remap pipeline, which doesn't exist for MC 26.2 (unobfuscated jar,
+    // no Yarn/Intermediary/Mojang-mappings artifacts published for this version — see
+    // the mappings comment on the `minecraft` dependency below). The new
+    // 'net.fabricmc.fabric-loom' id applies as a marker that tells Loom to skip mapping
+    // setup entirely before the underlying plugin configures itself. Confirmed against
+    // fabric-loom's own gradlePlugin{} registration (LoomNoRemapGradlePlugin vs the
+    // legacy LoomGradlePlugin) and its minimalBaseNoRemap/UnobfFabricAPITest fixtures.
+    id 'net.fabricmc.fabric-loom' version '1.17.19'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.10'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    // For Fabric Language Kotlin and Fabric API
+    maven { url = "https://maven.fabricmc.net/" }
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup("maven.modrinth") }
+    }
+}
+
+dependencies {
+    // MC 26.2 ships an unobfuscated client jar (Mojang stopped obfuscating starting
+    // with 25w46a) — Loom detects this automatically and there is no separate mappings
+    // artifact to resolve at all (not Yarn, not officialMojangMappings()). Confirmed
+    // against fabric-loom's own test suite (UnobfFabricAPITest / minimalBaseNoRemap):
+    // for these versions you just declare the minecraft dependency and omit `mappings`
+    // entirely. Source is compiled directly against real Mojang class/method names,
+    // and published jars carry "Fabric-Mapping-Namespace: official" in their manifest.
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+    // Under the no-remap plugin id there's no separate "mod" dependency substitution
+    // pass (that machinery exists specifically to remap between named/intermediary —
+    // meaningless when nothing is obfuscated), so mod dependencies are declared with
+    // plain `implementation`, not `modImplementation`. Confirmed against Loom's own
+    // UnobfFabricAPITest fixture, which adds fabric-api the same way. Loom still reads
+    // each dependency's fabric.mod.json off the classpath for dev-launch purposes.
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    implementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
+
+    // Devonian 1.28.9 build for Minecraft 26.2.
+    implementation "maven.modrinth:j4Tr5Ve2:MctyDXdg"
+}
+
+def targetJavaVersion = 25
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = targetJavaVersion
+}
+kotlin {
+    jvmToolchain(targetJavaVersion)
+}
+
+processResources {
+    inputs.property "version", project.version
+    filteringCharset "UTF-8"
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(Jar).configureEach {
+    from("LICENSE") {
+        rename { "${it}_${base.archivesName.get()}" }
+    }
+}
